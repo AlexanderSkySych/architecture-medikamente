@@ -1,0 +1,75 @@
+@startuml
+!include C4_Container.puml
+
+title Процессы (AS IS)
+
+Boundary(a0, "Заведение истории болезни Пациента") {
+    Person_Ext(u0, "Пациент", "")
+    Person(r0, "Администратор", "")
+    ContainerDb(p0, "Pacients", "Postgres")
+}
+
+Boundary(a1, "Запись на прием") {
+    Person_Ext(u1, "Пациент", "")
+    Person(r1, "Администратор", "")
+    ContainerDb(j1, "Journal Doctor FIO", "Postgres")
+}
+
+Boundary(a2, "Прием у врача") {
+    Person_Ext(u2, "Пациент", "")
+    ContainerDb(p2, "Pacients", "Postgres")
+    ContainerDb(j2, "Journal Doctor FIO", "Postgres")
+    ContainerDb(rbd2, "RegistryByDate", "Postgres")
+    Person(m2, "Доктор", "")
+}
+
+Boundary(a3, "Оплата медицинских услуг") {
+    Person_Ext(u3, "Пациент", "")
+    Person(r3, "Кассир", "")
+    Container(1c3, "1C", "1С Бухгалтерия")
+    Container(kkm3, "KKM", "Software System")
+}
+
+Boundary(a4, "Выплаты сотрудникам") {
+    Person(ac4, "Бухгалтер", "")
+    Container(1c4, "1C", "1С Бухгалтерия")
+    Container(bnk4, "Банк", "Банк-Клиент")
+}
+
+Boundary(a5, "Закупки расходнков") {
+    Person(ac5, "Бухгалтер", "")
+    Container(1c5, "1C", "1С Бухгалтерия")
+    Container(1cw5, "1C", "1С Торговля и склад")
+    Person_Ext(pr5, "Поставщик", "")
+}
+
+Lay_Down(a0, a1)
+Lay_Down(a1, a2)
+' Lay_Down(a2, a3)
+Lay_Down(a3, a4)
+Lay_Down(a4, a5)
+
+Rel_Neighbor(u0, r0, "ФИО, Дата рождения, Телефон, пол пациента", "PII, Patient")
+Rel_Neighbor(r0, p0, "ФИО, Дата рождения, Телефон, пол пациента" , "PII, Patient")
+
+Rel_Neighbor(u1, r1, "ФИО, Дата рождения, Телефон" , "PII, Patient")
+Rel_Neighbor(r1, j1, "ФИО, Дата рождения, Телефон" , "PII, Patient")
+
+Rel_Neighbor(u2, m2, "Рассказывает симптомы", "")
+Rel_Neighbor(m2, p2, "История болезни пациента, Назначения лекарств, Результаты осмотра, Назначения анализов, Расшифровки анализов анализов", "PHI, Medical_processed, Patient, Doctor, Lab, Exam")
+Rel_Down(m2, j2, "ФИО, Дата рождения, Телефон, пол пациента", "PII, Patient")
+Rel_Up(m2, rbd2, "Результаты анализов", "PHI, Scheduling, Patient, Doctor")
+
+
+Rel_Neighbor(u3, r3, "Платежные данные пациента", "PFI, Patient, Accounting")
+Rel_Neighbor(r3, kkm3, "Платежные данные пациента", "PFI, Patient, Accounting")
+Rel_Neighbor(kkm3, 1c3, "Информация о платежах клиентов", "Accounting, Corporate")
+
+Rel_Neighbor(1c4, ac4, "Платежные данные сотрудников", "PFI, Corporate, Accounting")
+Rel_Neighbor(ac4, bnk4, "Платежные данные сотрудников", "PFI, Corporate, Accounting")
+Rel_Neighbor(bnk4, ac4, "Информация о выплатах сотрудникам", "PFI, Corporate, Accounting")
+Rel_Neighbor(ac4, 1c4, "Информация о выплатах сотрудникам", "PFI, Corporate, Accounting")
+
+Rel_Neighbor(1cw5, ac5, "Данные о закупке", "Corporate")
+Rel_Down(1c5, ac5, "Платежные реквезиты компании", "Accounting, Corporate")
+Rel_Neighbor(ac5, pr5, "Данные о закупке, Платежные реквезиты компании", "Accounting, Corporate")
