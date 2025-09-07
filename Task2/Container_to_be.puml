@@ -1,0 +1,111 @@
+@startuml
+!include C4_Container.puml
+
+title Система TO BE
+
+
+AddRelTag("auth", $textColor="blue", $lineColor="blue")
+AddRelTag("tagging", $textColor="orange", $lineColor="orange")
+
+
+Person_Ext(patient, "Пациент", "")
+Person(emp_admin, "Администратор", "")
+Person(emp_doctor, "Доктор", "")
+Person(emp_accountant, "Бухгалтер", "")
+Person(emp_cassier, "Кассир", "")
+Person(emp_warehouse, "Сотрудник склада", "")
+
+
+System_Ext(2fa, "Сервис двухфакторной аутентификации")
+System_Ext(lab, "Лаборатория анализов")
+
+System_Boundary(medicamente, "Медикаменте") {
+
+    System_Boundary(medical, "Работа с пациентами") {
+        
+
+        System_Boundary(frontend, "Front-End") {
+
+            Container(frontend_patient, "Личный кабинет пациента", "React")
+            Container(frontend_doctor, "Личный кабинет врача", "React")
+            Container(frontend_admin, "Личный кабинет администратора", "React")
+        }
+
+        System_Boundary(auth, "Auth") {
+            Container(auth_patient, "Сервис аутентификации пациента", "Keycloak")
+            Container(auth_doctor, "Сервис аутентификации клиники", "Keycloak")
+        }
+
+        System_Boundary(backend, "Back-End") {
+
+            Container(backend_patient, "Сервис пациента", "Python")
+            Container(backend_doctor, "Сервис клиники", "Python")
+            Container(backend_lab_integration, "Сервис интеграции лаборатории анализов", "Python")
+
+            Container(tagging, "Сервис тегирования данных", "Apache Atlas")
+        }
+
+        System_Boundary(storrage, "Data Storrage") {
+            ContainerDb(db_patient, "База данных сервиса пациента", "Python")
+            ContainerDb(db_doctor, "Медицинская БД", "Python")
+        }
+    }
+
+    System_Boundary(accounting, "File Server") {
+        Container(1c_acc, "1С Бухгалтерия предприятия", "1c", "Бухгалтерская система учёта. Работает в файловом режиме")
+        Container(1c_ware, "1С Торговля и склад", "1c", "Складская система учёта. Работает в файловом режиме")
+    }
+
+    Container(kkm, "KKM", "", "Контрольно-Кассовая система")
+
+}
+
+
+
+
+
+Rel(emp_accountant, 1c_acc, "")
+Rel(emp_warehouse, 1c_ware, "")
+
+BiRel(1c_acc, 1c_ware, "", "OLE")
+
+Rel_Down(kkm, 1c_acc, "Информация о принятии денежных средств", "TCP-IP/OLE")
+Rel_Down(emp_cassier, kkm, "Принятие оплаты", "")
+
+Rel_Up(emp_cassier, patient, "")
+
+Rel(frontend_patient, backend_patient, "")
+Rel(backend_patient, db_patient, "")
+
+Rel(frontend_doctor, backend_doctor, "")
+Rel(frontend_admin, backend_doctor, "")
+Rel(backend_doctor, db_doctor, "")
+Rel(backend_doctor, db_patient, "")
+Rel(backend_lab_integration, db_doctor, "")
+
+Rel(frontend_patient, auth_patient, "Auth", $tags = "auth")
+Rel(backend_patient, auth_patient, "Auth", $tags = "auth")
+
+Rel(frontend_doctor, auth_doctor, "Auth", $tags = "auth")
+Rel(frontend_admin, auth_doctor, "Auth", $tags = "auth")
+Rel(backend_doctor, auth_doctor, "Auth", $tags = "auth")
+
+Rel(tagging, backend_doctor, "Тегирование", $tags = "tagging")
+Rel(tagging, backend_patient, "Тегирование", $tags = "tagging")
+Rel(tagging, backend_lab_integration, "Тегирование", $tags = "tagging")
+
+Rel_Left(tagging, backend_patient, "Политики доступа", $tags = "auth")
+Rel_Right(tagging, backend_doctor, "Политики доступа", $tags = "auth")
+
+Rel(patient, frontend_patient, "")
+Rel(emp_doctor, frontend_doctor, "")
+Rel(emp_admin, frontend_admin, "")
+Rel_Down(lab, backend_lab_integration, "")
+
+
+Rel_Up(patient, 2fa, "")
+Rel_Up(emp_doctor, 2fa, "")
+Rel_Up(emp_admin, 2fa, "")
+
+Lay_Down(frontend, auth)
+Lay_Down(auth, backend)
